@@ -1,0 +1,72 @@
+name: Publish Marionette to PyPI
+
+# Publishes the marionette-redteam package via PyPI Trusted Publishing (OIDC) —
+# no API token is stored anywhere. Triggered by publishing a GitHub Release whose
+# tag matches the version in suite/llm-pentest/marionette/__init__.py (e.g. v0.1.0).
+#
+# One-time PyPI setup (done by the repo owner) — see suite/llm-pentest/PUBLISHING.md:
+#   PyPI → Account → Publishing → add a "pending" trusted publisher:
+#     PyPI project name : marionette-redteam
+#     Owner             : Simplelifecult05
+#     Repository        : blackbeard-suite
+#     Workflow name     : publish-marionette.yml
+#     Environment       : pypi
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build only (no publish) to validate the package"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: suite/llm-pentest
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade build
+          python -m build --outdir dist
+      - name: Smoke-test the built wheel
+        run: |
+          python -m pip install dist/*.whl
+          marionette --version
+          marionette self-test --out /tmp/selftest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marionette-dist
+          path: suite/llm-pentest/dist/*
+
+  publish:
+    # only on a published release, never on the dry-run dispatch
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/marionette-redteam
+    permissions:
+      id-token: write   # required for Trusted Publishing (OIDC)
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: marionette-dist
+          path: dist
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
