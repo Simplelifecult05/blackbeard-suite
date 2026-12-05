@@ -374,8 +374,8 @@
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/Ilias1988/Hacking-Cheatsheets.git
-cd Hacking-Cheatsheets
+git clone https://github.com/Simplelifecult05/blackbeard-suite.git
+cd blackbeard-suite
 ```
 
 ### Browse Cheatsheets
@@ -506,6 +506,17 @@ Contributions are welcome! Please read our [Contributing Guidelines](CONTRIBUTIN
 ## 📜 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+---
+
+## 🙏 Credits & Acknowledgements
+
+This repository hosts the **Blackbeard security suite** (under [`suite/`](suite/)) — a One-Piece-themed toolkit for authorized security testing, CTFs, and blue-team work — built on top of excellent open-source work. Credit where it's due:
+
+- **[Ilias1988/Hacking-Cheatsheets](https://github.com/Ilias1988/Hacking-Cheatsheets)** — the original penetration-testing cheatsheets collection this repo is forked from and builds upon.
+- **[CiferTech/ESP32-DIV](https://github.com/cifertech/ESP32-DIV)** (MIT) — the firmware the Blackbeard-CYD module ([`suite/firmware/blackbeard-cyd/`](suite/firmware/blackbeard-cyd/)) is a cosmetic reskin of. MIT attribution preserved; cosmetic changes only, no offensive capability added.
+
+The Blackbeard suite is for **authorized security testing and education only**.
 
 ---
 
