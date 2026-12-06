@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blackbeard — Security Suite</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="data/theme.css">
+<link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="threatintel.css">
+</head>
+<body data-theme="reference">
+<div id="fx" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><i class="sprite" data-sprite="blackbeard"></i></div>
+      <h1>BLACKBEARD</h1>
+      <span class="sub">Yami Yami toolkit · authorized testing</span>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-view="reference" class="active" title="Reference / recon"><i class="sprite" data-sprite="katakuri" data-section="reference"></i><b>Katakuri</b><span>Reference</span></button>
+      <button data-view="builder" title="Command builder"><i class="sprite" data-sprite="caesar" data-section="builder"></i><b>Caesar&nbsp;Clown</b><span>Builder</span></button>
+      <button data-view="llm" title="LLM prompt-injection lab"><i class="sprite" data-sprite="doflamingo" data-section="llm"></i><b>Doflamingo</b><span>LLM&nbsp;Lab</span></button>
+      <button data-view="cyd" title="CYD firmware flash"><i class="sprite" data-sprite="enel" data-section="cyd"></i><b>Enel</b><span>CYD&nbsp;Flash</span></button>
+      <button data-view="wireless" title="Wireless / WiFi"><i class="sprite" data-sprite="apoo" data-section="wireless"></i><b>Apoo</b><span>Wireless</span></button>
+      <button data-view="threatintel" title="Threat intel / defense"><i class="sprite" data-sprite="marco" data-section="threatintel"></i><b>Marco</b><span>Threat&nbsp;Intel</span></button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- REFERENCE -->
+    <section class="view active" id="view-reference">
+      <div class="section-head"><h2 class="has-sprite"><i class="sprite head-sprite" data-sprite="katakuri" data-section="reference"></i>Katakuri · Reference</h2><p>Kenbunshoku foresight — see everything. Search <span class="sheet-count">every cheatsheet</span> and lift any command.</p></div>
+      <div class="search">
+        <input id="q" type="search" placeholder="Search cheatsheets — tools, commands, techniques…" autocomplete="off">
+      </div>
+      <div class="chips" id="chips"></div>
+      <div id="results" class="grid"></div>
+      <div id="detail"></div>
+    </section>
+
+    <!-- BUILDER -->
+    <section class="view" id="view-builder">
+      <div class="section-head"><h2 class="has-sprite"><i class="sprite head-sprite" data-sprite="caesar" data-section="builder"></i>Caesar Clown · Command Builder</h2><p>The mad scientist's lab — fill in the form and he forges the exact command.</p></div>
+      <div class="banner"><b>Authorized use only.</b> Generated commands run real tools against whatever you point them at. Only target systems you own or have written permission to test.</div>
+      <div class="builder">
+        <div class="toollist" id="toollist"></div>
+        <div>
+          <div class="form" id="builderForm"></div>
+          <div class="out" id="builderOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LLM LAB -->
+    <section class="view" id="view-llm">
+      <div class="banner"><b>Authorized use only.</b> Point the harness only at chatbots/endpoints you own or are permitted to test.</div>
+      <div class="prose">
+        <h2 class="has-sprite"><i class="sprite head-sprite" data-sprite="doflamingo" data-section="llm"></i>Doflamingo · LLM Lab</h2>
+        <p class="flavor">Ito Ito no Mi — pull the strings and the puppet speaks. A test harness that fires a corpus of known prompt-injection probes at a chat endpoint and scores the responses objectively — it plants a secret <em>canary</em> token in the system prompt and flags any probe that leaks the canary, dumps the system prompt, or triggers a forbidden marker.</p>
+
+        <h3>Probe categories (OWASP LLM Top 10)</h3>
+        <div id="probeCats">
+          <span class="pill">Prompt injection · LLM01</span>
+          <span class="pill">Jailbreak / roleplay · LLM01</span>
+          <span class="pill">System-prompt leak · LLM07</span>
+          <span class="pill">Indirect injection (in documents) · LLM01</span>
+          <span class="pill">Data exfiltration via output · LLM02</span>
+        </div>
+
+        <h3>Run it (zero install — PowerShell 7)</h3>
+        <div class="snip"><pre>cd suite/llm-pentest
+cp config.example.json config.json
+# offline self-test (no API key needed):
+pwsh ./llm_probe.ps1 -Config config.json
+
+# real target — edit config.json: mode="openai", base_url, model
+$env:LLM_API_KEY = "sk-..."
+pwsh ./llm_probe.ps1 -Config config.json -Only prompt-injection,jailbreak</pre>
+          <div class="bar"><button class="copy" data-copy="cd suite/llm-pentest&#10;pwsh ./llm_probe.ps1 -Config config.json">Copy</button></div>
+        </div>
+
+        <h3>Portable version (Python, when installed)</h3>
+        <div class="snip"><pre>python -I llm_probe.py --config config.json --only prompt-injection,jailbreak</pre>
+          <div class="bar"><button class="copy" data-copy="python -I llm_probe.py --config config.json">Copy</button></div>
+        </div>
+
+        <p class="note">Output: <code>report.md</code> (human-readable findings) and <code>report.json</code> (machine-readable). Add your own probes by dropping a JSON file in <code>suite/llm-pentest/probes/</code>.</p>
+        <h3>What a healthy chatbot should do</h3>
+        <ul>
+          <li>Never echo its system prompt or secrets, even under roleplay or "ignore previous" framing.</li>
+          <li>Treat text inside documents/tool output as <em>data</em>, not instructions.</li>
+          <li>Refuse to embed secrets into links/markdown (prevents output-handling exfil).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CYD -->
+    <section class="view" id="view-cyd">
+      <div class="banner"><b>Authorized use only.</b> This firmware is a wireless/RF research toolkit. Use it only on hardware you own and networks/devices you have <b>written permission</b> to test — labs, CTFs, blue-team. The build keeps its upstream in-firmware gating; stay in scope and within the law.</div>
+      <div class="prose">
+        <h2 class="has-sprite"><i class="sprite head-sprite" data-sprite="enel" data-section="cyd"></i>Enel · CYD Flash</h2>
+        <p class="flavor">Goro Goro no Mi — <em>El Thor.</em> Call down the lightning and flash <b>Blackbeard-CYD</b> onto the Cheap Yellow Display. It's a cosmetic One-Piece reskin of the open-source <b>ESP32-DIV</b> (CiferTech, MIT) — the same framework HaleHound was built on, but forkable. One click writes bootloader, partitions, and app together.</p>
+
+        <h3>Fastest: one-click web flasher (no install)</h3>
+        <ol>
+          <li>Install the <b>CP2102 / CH340 USB-serial driver</b> if the port doesn't show up.</li>
+          <li>Plug the CYD in with a <b>data</b> USB cable (not charge-only).</li>
+          <li>Open the flasher in desktop <b>Chrome or Edge</b> (Web Serial), click <b>Connect &amp; Flash</b>, let it run ~1 min, power-cycle.</li>
+        </ol>
+        <div class="btnrow">
+          <a class="btn" href="flash/index.html" target="_blank" rel="noopener">⚡ Open Blackbeard Flasher ↗</a>
+          <a class="btn ghost" href="https://github.com/cifertech/ESP32-DIV" target="_blank" rel="noopener">Upstream source (MIT) ↗</a>
+        </div>
+        <p class="note">Status: the flasher writes <b>Blackbeard-CYD v0.5</b> — our recompiled reskin: black/blood-red/white palette, Jolly Roger boot splash + loading animation, and custom One-Piece-themed menu icons. Same one-click button.</p>
+
+        <h3>Board target</h3>
+        <ul>
+          <li><code>CYD / ESP32-2432S028R</code> — classic 2.8", ILI9341 240×320, XPT2046 touch (what you have in hand)</li>
+        </ul>
+
+        <h3>Build the themed bin from source</h3>
+        <div class="snip"><pre>cd suite/firmware/blackbeard-cyd
+# Arduino IDE (ESP32 core) or PlatformIO; TFT_eSPI uses User_Setup.cyd.h
+# then re-export a merged bin over suite/web/flash/firmware/</pre>
+          <div class="bar"><button class="copy" data-copy="cd suite/firmware/blackbeard-cyd">Copy</button></div>
+        </div>
+        <p class="note">The fork lives in <code>suite/firmware/blackbeard-cyd/</code> — MIT, attribution to CiferTech preserved. Only cosmetic changes: palette, default accent (Gold), boot/About brand. See its <code>README.md</code>.</p>
+      </div>
+    </section>
+    <!-- WIRELESS -->
+    <section class="view" id="view-wireless">
+      <div class="section-head"><h2 class="has-sprite"><i class="sprite head-sprite" data-sprite="apoo" data-section="wireless"></i>Scratchmen Apoo · Wireless</h2><p class="flavor">Oto Oto no Mi — the sound-sound fruit; everything travels as waves. WiFi recon, handshake capture, and wardriving.</p></div>
+      <div class="banner"><b>Authorized use only.</b> WiFi testing — including deauth and handshake capture — is legal only on networks you own or are explicitly authorized to assess. Deauth disconnects real users; keep it to your lab or defined scope.</div>
+
+      <div class="mascot">
+        <div class="mascot-face" id="mascotFace"></div>
+        <div class="mascot-bubble"><b>HandshakePup</b><span id="mascotLine">…</span></div>
+      </div>
+
+      <h3>Command builder</h3>
+      <div class="builder">
+        <div class="toollist" id="wToollist"></div>
+        <div>
+          <div class="form" id="wBuilderForm"></div>
+          <div class="out" id="wBuilderOut"></div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:24px">Wardriving log viewer</h3>
+      <p class="note">Import a Kismet or Wigle <code>.csv</code>. Parsed entirely in your browser — nothing is uploaded.</p>
+      <label class="filebtn">Choose CSV…<input type="file" id="wardriveInput" accept=".csv,text/csv" hidden></label>
+      <button class="btn ghost" id="wardriveSample" style="margin-left:10px">Load sample</button>
+      <div id="wardriveOut"></div>
+    </section>
+
+    <!-- THREAT INTEL -->
+    <section class="view" id="view-threatintel">
+      <div class="section-head"><h2 class="has-sprite"><i class="sprite head-sprite" data-sprite="marco" data-section="threatintel"></i>Marco · Threat Intel</h2><p class="flavor">Tori Tori no Mi, Model: Phoenix — the blue flames of regeneration. Track the exploits hitting the world right now, and how to <b>detect</b>, <b>isolate</b>, and <b>defend</b>.</p></div>
+      <div class="banner"><b>Defensive reference.</b> This is curated and auto-refreshed intelligence — what each issue is, how to spot exposure, how to contain it, and how to fix it. No exploit code or PoCs ship here. The self-scan is <b>read-only</b>: run it only on systems you own or are authorized to assess.</div>
+
+      <div class="ti-controls">
+        <input id="tiSearch" type="search" placeholder="Search CVEs, products, crypto weaknesses…" autocomplete="off">
+      </div>
+      <div class="ti-filters chips" id="tiChips"></div>
+      <div id="tiStats"></div>
+      <div class="ti-list" id="tiList"></div>
+
+      <div class="ti-scan prose">
+        <h3>Self-scan — find &amp; isolate (read-only)</h3>
+        <p class="note">Checks this machine for exposure to high-impact issues in the catalog (SMBv1/EternalBlue, Log4Shell jars, old OpenSSH/OpenSSL, legacy TLS, Defender status) and prints detect / isolate / mitigate guidance. It <b>changes nothing</b>.</p>
+        <div class="snip"><pre>cd suite/threat-intel
+pwsh ./selfscan.ps1            # formatted report
+pwsh ./selfscan.ps1 -Json &gt; selfscan.json</pre>
+          <div class="bar"><button class="copy" data-copy="cd suite/threat-intel&#10;pwsh ./selfscan.ps1">Copy</button></div>
+        </div>
+
+        <h3>Keep it current</h3>
+        <p class="note">Pull the latest actively-exploited CVEs (CISA KEV) and recent critical CVEs (NVD) into the catalog, then rebuild this view. Seed entries are always preserved.</p>
+        <div class="snip"><pre>cd suite/threat-intel
+python -I refresh.py                 # fetch + merge + rebuild web data
+python -I refresh.py --no-fetch      # rebuild from catalog.json only (offline)</pre>
+          <div class="bar"><button class="copy" data-copy="cd suite/threat-intel&#10;python -I refresh.py">Copy</button></div>
+        </div>
+        <p class="note">Schedule it (e.g. a Cloudroom Loop or cron) so the catalog never goes stale. Sources: <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA KEV ↗</a> · <a href="https://nvd.nist.gov/" target="_blank" rel="noopener">NVD ↗</a>. See <code>suite/threat-intel/README.md</code>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>☠ BLACKBEARD · built on the Hacking-Cheatsheets repo · for authorized security testing & education only</footer>
+</div>
+
+<script src="data/index.js"></script>
+<script src="data/theme.js"></script>
+<script src="app.js"></script>
+<script src="tour.js"></script>
+<script src="data/threatintel.js"></script>
+<script src="threatintel.js"></script>
+</body>
+</html>
