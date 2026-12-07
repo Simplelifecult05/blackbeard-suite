@@ -1,0 +1,23 @@
+name: Marionette action smoke test
+
+# Runs the published Marketplace action (Simplelifecult05/marionette-action)
+# in offline self-test mode — no API key, no external target.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - id: scan
+        uses: Simplelifecult05/marionette-action@v1
+        with:
+          self-test: "true"
+          out: smoke
+      - name: Check report exists
+        run: test -s "${{ steps.scan.outputs.report }}" && echo "report OK"
