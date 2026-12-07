@@ -196,3 +196,6 @@ TODO.md
 # Test files
 test/
 tests/
+
+# Marionette unit tests are required by the release workflow
+!suite/llm-pentest/tests/
