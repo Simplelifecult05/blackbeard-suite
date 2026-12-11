@@ -20,4 +20,6 @@ jobs:
           self-test: "true"
           out: smoke
       - name: Check report exists
-        run: test -s "${{ steps.scan.outputs.report }}" && echo "report OK"
+        env:
+          REPORT: ${{ steps.scan.outputs.report }}
+        run: test -s "$REPORT" && echo "report OK"
