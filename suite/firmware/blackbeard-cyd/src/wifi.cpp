@@ -2807,9 +2807,14 @@ void drawMainMenu();
 #define EEPROM_SIZE 1440
 #define SSID_ADDR 0
 #define CRED_ADDR 32
-#define COUNT_ADDR 1248
 #define MAX_CREDS 20
 #define CRED_SIZE 64
+// Counter lives just past the credential region (CRED_ADDR + MAX_CREDS*CRED_SIZE
+// = 32 + 20*64 = 1312), so it can never overlap a credential slot. The old value
+// 1248 coincided with slot 19's first byte, so saving the 20th credential
+// clobbered its username and clearAllCredentials() skipped that slot. Fits within
+// EEPROM_SIZE (1312..1315 for the uint32 write used by clearAllCredentials).
+#define COUNT_ADDR (CRED_ADDR + (MAX_CREDS * CRED_SIZE))
 
 String terminalBuffer[MAX_LINES];
 uint16_t colorBuffer[MAX_LINES];
@@ -3641,7 +3646,8 @@ static void cpCloneExistingAPFlow() {
   Serial.printf("[CP] Cloned AP: SSID='%s' CH=%u\n", custom_ssid, (unsigned)ap_channel);
 
   memset(&cp_target_ap, 0, sizeof(cp_target_ap));
-  strcpy((char*)cp_target_ap.ssid, chosen.c_str());
+  strncpy((char*)cp_target_ap.ssid, chosen.c_str(), sizeof(cp_target_ap.ssid) - 1);
+  cp_target_ap.ssid[sizeof(cp_target_ap.ssid) - 1] = '\0';
   memcpy(cp_target_ap.bssid, bssid, 6);
   cp_target_ap.primary = ap_channel;
 
