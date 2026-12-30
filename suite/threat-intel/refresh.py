@@ -72,6 +72,8 @@ def fetch_kev(limit):
 
 
 def fetch_nvd(days, limit):
+    if limit <= 0:
+        return []
     key = os.environ.get("NVD_API_KEY")
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=min(days, 120))
@@ -112,8 +114,9 @@ def merge(catalog, fetched):
     by_id = {e["id"]: e for e in catalog["entries"]}
     added = 0
     for e in fetched:
-        if e["id"] in by_id:
-            continue  # never clobber a curated/seed entry
+        old = by_id.get(e["id"])
+        if old and (e["source"], old["source"]) != ("cisa-kev", "nvd"):
+            continue  # never clobber a curated/seed entry; a CISA listing does replace a plain NVD one
         by_id[e["id"]] = e
         added += 1
     protected = {"seed"}
@@ -138,7 +141,7 @@ def main():
     ap.add_argument("--state-file", default=None,
                     help="with --check: a cursor file of already-reported IDs; only report unseen ones (and append them)")
     ap.add_argument("--no-fetch", action="store_true", help="rebuild web data from catalog.json only")
-    ap.add_argument("--kev-limit", type=int, default=30)
+    ap.add_argument("--kev-limit", type=int, default=150)  # about two months of CISA additions
     ap.add_argument("--nvd-days", type=int, default=14)
     ap.add_argument("--nvd-limit", type=int, default=25)
     args = ap.parse_args()
@@ -148,32 +151,31 @@ def main():
     if args.check:
         # Dry run: report what WOULD be added; touch nothing. Silent when nothing is new
         # (so a script-mode loop treats an empty run as a quiet tick).
-        have = {e["id"] for e in catalog["entries"]}
+        have = {e["id"]: e["source"] for e in catalog["entries"]}
         fetched = []
         try:
             fetched += fetch_kev(args.kev_limit)
         except Exception as e:  # noqa: BLE001
-            print(f"  KEV fetch failed ({e}); continuing.", file=sys.stderr)
+            print(f"watch failed: could not load the CISA list ({type(e).__name__}: {e})")
         fetched += fetch_nvd(args.nvd_days, args.nvd_limit)
         seen = set()
         statep = Path(args.state_file) if args.state_file else None
         if statep and statep.exists():
             seen = {ln.strip() for ln in statep.read_text(encoding="utf-8").splitlines() if ln.strip()}
-        new = [e for e in fetched if e["id"] not in have and e["id"] not in seen]
+        new = [e for e in fetched if e["id"] not in seen and
+               (e["id"] not in have or (e["source"], have[e["id"]]) == ("cisa-kev", "nvd"))]
         if not new:
             return
-        if statep:  # remember what we're about to report so we don't repeat it
+        new.sort(key=lambda e: (e["severity"] == "critical", e.get("added", "")), reverse=True)
+        print(f"{len(new)} new advisory(ies) available to add to the Blackbeard catalog:")
+        for e in new:
+            print(f"  [{e['severity']}] {e['added']} {e['id']} ({e['source']}) — {e['title'][:90]}")
+        print("\nRun `python -I refresh.py` to merge them and rebuild the console data.", flush=True)
+        if statep:  # remember them only once they have been printed
             statep.parent.mkdir(parents=True, exist_ok=True)
             with statep.open("a", encoding="utf-8") as fh:
                 for e in new:
                     fh.write(e["id"] + "\n")
-        new.sort(key=lambda e: (e["severity"] != "critical", e.get("added", "")), reverse=True)
-        print(f"{len(new)} new advisory(ies) available to add to the Blackbeard catalog:")
-        for e in new[:15]:
-            print(f"  [{e['severity']}] {e['added']} {e['id']} ({e['source']}) — {e['title'][:90]}")
-        if len(new) > 15:
-            print(f"  …and {len(new) - 15} more.")
-        print("\nRun `python -I refresh.py` to merge them and rebuild the console data.")
         return
 
     if not args.no_fetch:
@@ -181,11 +183,11 @@ def main():
         fetched = []
         try:
             fetched += fetch_kev(args.kev_limit)
+            catalog["generated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")  # only a loaded CISA list counts as fresh
         except Exception as e:  # noqa: BLE001 — stay resilient; seed data must still build
             print(f"  KEV fetch failed ({e}); continuing.")
         fetched += fetch_nvd(args.nvd_days, args.nvd_limit)
         n = merge(catalog, fetched)
-        catalog["generated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         CATALOG.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
         print(f"  merged {n} new entries into {CATALOG.name} (seed entries preserved)")
 

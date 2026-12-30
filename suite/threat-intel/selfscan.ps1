@@ -81,7 +81,12 @@ if ($weak.Count) {
 
 # --- Log4j: look for vulnerable log4j-core jars (read-only file search) ------
 $roots = @($env:USERPROFILE, 'C:\Program Files', 'C:\Program Files (x86)', $env:ProgramData) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
-$jars = foreach ($r in $roots) { Get-ChildItem -Path $r -Recurse -Filter 'log4j-core-*.jar' -File -ErrorAction SilentlyContinue -Depth 6 }
+# .NET search: also covers hidden folders (AppData is hidden) and any depth; only vulnerable versions count toward the limit.
+$opt = [IO.EnumerationOptions]@{ RecurseSubdirectories = $true; IgnoreInaccessible = $true; AttributesToSkip = 'ReparsePoint' }
+$jars = foreach ($r in $roots) {
+  [IO.Directory]::EnumerateFiles($r, 'log4j-core-*.jar', $opt) | ForEach-Object { [IO.FileInfo]$_ } |
+    Where-Object { $_.Name -match 'log4j-core-2\.([0-9]+)' -and [int]$Matches[1] -lt 17 }
+}
 foreach ($j in ($jars | Select-Object -First 25)) {
   if ($j.Name -match 'log4j-core-2\.([0-9]+)') {
     $m = [int]$Matches[1]

@@ -26,7 +26,7 @@ The web console surfaces all of this in the **Marco · Threat Intel** tab
 cd suite/threat-intel
 python -I refresh.py                 # fetch (KEV + NVD) + merge + rebuild web data
 python -I refresh.py --no-fetch      # rebuild web data from catalog.json only (offline)
-python -I refresh.py --kev-limit 40 --nvd-days 30 --nvd-limit 40
+python -I refresh.py --nvd-days 30 --nvd-limit 40
 ```
 
 - Sources: [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
